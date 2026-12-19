@@ -7,7 +7,7 @@
             <intent-filter><action android:name="android.service.wallpaper.WallpaperService" /></intent-filter>
             <meta-data android:name="android.service.wallpaper" android:resource="@xml/wallpaper" />
         </service>
-        <activity android:name=".SetActivity" android:exported="true" android:theme="@android:style/Theme.NoDisplay">
+        <activity android:name=".SettingsActivity" android:exported="true" android:label="Earth World Clock">
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
     </application>
