@@ -11,17 +11,22 @@ import android.webkit.WebView;
 public class ClockWallpaperService extends WallpaperService {
     @Override public Engine onCreateEngine() { return new E(); }
     class E extends Engine {
-        WebView wv; boolean vis;
+        WebView wv; boolean vis; String cfg = "";
         final Handler h = new Handler(Looper.getMainLooper());
-        final Runnable loop = new Runnable() { public void run() { drawFrame(); if (vis) h.postDelayed(this, 33); } };
+        final Runnable loop = new Runnable() { public void run() { drawFrame(); if (vis) h.postDelayed(this, 50); } };
+        String url() {
+            cfg = SettingsActivity.config(ClockWallpaperService.this);
+            return "file:///android_asset/index2d.html#" + cfg;
+        }
         @Override public void onCreate(SurfaceHolder holder) {
             super.onCreate(holder);
             wv = new WebView(ClockWallpaperService.this);
-            wv.setBackgroundColor(Color.BLACK);
+            wv.setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+            wv.setBackgroundColor(Color.parseColor("#050a1e"));
             WebSettings s = wv.getSettings();
             s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(true);
             s.setMediaPlaybackRequiresUserGesture(false);
-            wv.loadUrl("file:///android_asset/index.html#wall");
+            wv.loadUrl(url());
         }
         @Override public void onSurfaceChanged(SurfaceHolder holder, int f, int w, int ht) {
             wv.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(ht, View.MeasureSpec.EXACTLY));
@@ -29,13 +34,16 @@ public class ClockWallpaperService extends WallpaperService {
         }
         @Override public void onVisibilityChanged(boolean v) {
             vis = v; h.removeCallbacks(loop);
-            if (v) { wv.onResume(); h.post(loop); } else wv.onPause();
+            if (v) {
+                if (!SettingsActivity.config(ClockWallpaperService.this).equals(cfg)) wv.loadUrl(url());
+                wv.onResume(); h.post(loop);
+            } else wv.onPause();
         }
         void drawFrame() {
             SurfaceHolder sh = getSurfaceHolder(); Canvas c = null;
-            try { c = sh.getSurface().lockHardwareCanvas(); if (c != null) wv.draw(c); }
+            try { c = sh.lockCanvas(); if (c != null) wv.draw(c); }
             catch (Exception e) { }
-            finally { if (c != null) sh.getSurface().unlockCanvasAndPost(c); }
+            finally { if (c != null) sh.unlockCanvasAndPost(c); }
         }
         @Override public void onDestroy() { vis = false; h.removeCallbacks(loop); if (wv != null) wv.destroy(); super.onDestroy(); }
     }
