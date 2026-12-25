@@ -1,7 +1,14 @@
 <!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>html,body{margin:0;height:100%;background:#050a1e;overflow:hidden;color:#fff;font-family:sans-serif}canvas{position:fixed;left:0;top:0;width:100%;height:100%}
-.hero{position:fixed;top:7vh;left:0;right:0;text-align:center;text-shadow:0 2px 12px #000}.n{font-size:18px;letter-spacing:4px;text-transform:uppercase;opacity:.9}.t{font-size:15vw;font-weight:200;line-height:1.05}.s{font-size:14px;opacity:.8}</style></head>
+.hero{position:fixed;top:7vh;left:0;right:0;text-align:center;text-shadow:0 2px 12px #000}.n{font-size:18px;letter-spacing:4px;text-transform:uppercase;opacity:.9;text-shadow:0 0 8px rgba(140,190,255,.9)}
+.t{font-size:15vw;font-weight:200;line-height:1.05;text-shadow:0 0 10px rgba(140,190,255,.85),0 0 30px rgba(90,150,255,.6)}.s{font-size:14px;opacity:.85}
+.g{position:fixed;left:4vw;right:4vw;bottom:4.5vh;display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.b{--c:#6fe0ff;padding:6px 8px;border-radius:13px;background:rgba(6,10,30,.6);border:1px solid rgba(255,255,255,.16);box-shadow:0 0 14px -3px var(--c),inset 0 0 14px -8px var(--c)}
+.l{font-size:8.5px;letter-spacing:1px;text-transform:uppercase;opacity:.7}
+.v{font-size:16px;font-weight:600;line-height:1.2;color:#fff;text-shadow:0 0 5px var(--c),0 0 14px var(--c),0 0 28px var(--c)}
+.u{font-size:10px;min-height:12px;color:var(--c);text-shadow:0 0 8px var(--c)}</style></head>
 <body><canvas id="c"></canvas><div class="hero"><div class="n" id="n"></div><div class="t" id="t"></div><div class="s" id="s"></div></div>
+<div class="g"><div class="b" style="--c:#6fe0ff"><div class="l">Weather</div><div class="v" id="xwv"></div><div class="u" id="xwc"></div></div><div class="b" id="ba" style="--c:#9bb8ff"><div class="l">Air quality</div><div class="v" id="xav"></div><div class="u" id="xac"></div></div><div class="b" style="--c:#b79bff"><div class="l">Feels like</div><div class="v" id="xfv"></div><div class="u" id="xfc"></div></div><div class="b" style="--c:#7dffc4"><div class="l">Wind</div><div class="v" id="xdv"></div><div class="u" id="xdc"></div></div><div class="b" style="--c:#ffc46b"><div class="l">🌅 Sunrise</div><div class="v" id="xrv"></div><div class="u" id="xrc"></div></div><div class="b" style="--c:#ff7f6b"><div class="l">🌇 Sunset</div><div class="v" id="xsv"></div><div class="u" id="xsc"></div></div></div>
 <script>var LUT13=new Float32Array(256);for(var q=0;q<256;q++)LUT13[q]=Math.pow(q/255,1.3);
 function renderGlobe(D,T,cLon,cLat,sunL,t,out){
  var P=Math.PI,a=cLat*P/180,b=(-90-cLon)*P/180,ca=Math.cos(a),sa=Math.sin(a),cB=Math.cos(b),sB=Math.sin(b);
@@ -41,6 +48,22 @@ onhashchange=function(){location.reload()};
 var $=function(i){return document.getElementById(i)},fm={};
 function parts(tz,now){var f=fm[tz]||(fm[tz]=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour12:false,year:"numeric",month:"numeric",day:"numeric",hour:"numeric",minute:"numeric",second:"numeric",weekday:"short"})),o={};f.formatToParts(now).forEach(function(p){o[p.type]=p.value});var h=+o.hour%24;return{h:h,m:+o.minute,s:+o.second,wd:o.weekday,utc:Date.UTC(+o.year,+o.month-1,+o.day,h,+o.minute,+o.second)}}
 function fmt(p){var m=":"+String(p.m).padStart(2,"0")+":"+String(p.s).padStart(2,"0");return H24?String(p.h).padStart(2,"0")+m:(p.h%12||12)+m+(p.h>=12?" PM":" AM")}
+function sunTimes(lat,lon,ms0){var r=Math.PI/180,JD=ms0/864e5+2440587.5,n=Math.ceil(JD-2451545+.0008),Js=n-lon/360,M=(357.5291+.98560028*Js)%360,Mr=M*r,Cc=1.9148*Math.sin(Mr)+.02*Math.sin(2*Mr)+.0003*Math.sin(3*Mr),L=(M+Cc+180+102.9372)%360,Lr=L*r,Jt=2451545+Js+.0053*Math.sin(Mr)-.0069*Math.sin(2*Lr),sd=Math.sin(Lr)*Math.sin(23.4397*r),cd=Math.sqrt(1-sd*sd),ch=(Math.sin(-.833*r)-Math.sin(lat*r)*sd)/(Math.cos(lat*r)*cd);if(ch>1)return"polar";if(ch<-1)return"midnight";var w=Math.acos(ch)/(2*Math.PI);return[(Jt-w-2440587.5)*864e5,(Jt+w-2440587.5)*864e5]}
+var hf={};function hm(ms,tz){var k=tz+H24,f=hf[k]||(hf[k]=new Intl.DateTimeFormat("en-US",{timeZone:tz,hour:H24?"2-digit":"numeric",minute:"2-digit",hour12:!H24}));return f.format(ms)}
+function aqiInfo(a){return a<=50?["Good","#4cd964"]:a<=100?["Moderate","#ffd60a"]:a<=150?["Sensitive","#ff9f0a"]:a<=200?["Unhealthy","#ff453a"]:a<=300?["Very unhealthy","#bf5af2"]:["Hazardous","#c0392b"]}
+function wc(c,d){return c===0?["Clear",d?"\u2600\ufe0f":"\ud83c\udf19"]:c<=1?["Mostly clear",d?"\ud83c\udf24\ufe0f":"\ud83c\udf19"]:c===2?["Partly cloudy","\u26c5"]:c===3?["Overcast","\u2601\ufe0f"]:c<=48?["Fog","\ud83c\udf2b\ufe0f"]:c<=57?["Drizzle","\ud83c\udf26\ufe0f"]:c<=67?["Rain","\ud83c\udf27\ufe0f"]:c<=77?["Snow","\ud83c\udf28\ufe0f"]:c<=82?["Showers","\ud83c\udf26\ufe0f"]:c<=86?["Snow showers","\ud83c\udf28\ufe0f"]:["Thunderstorm","\u26c8\ufe0f"]}
+var WX={},wxKey="";
+function loadWx(c){var k=c[2]+","+c[3],e=WX[k],now=Date.now();if(e&&(e.busy||now-e.t<9e5))return;e=WX[k]=e||{};e.busy=true;e.t=now;var q="latitude="+c[2]+"&longitude="+c[3];
+ var p1=fetch("https://api.open-meteo.com/v1/forecast?"+q+"&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,is_day").then(function(r){return r.json()}).then(function(j){if(j&&j.current)e.w=j.current}).catch(function(){});
+ var p2=fetch("https://air-quality-api.open-meteo.com/v1/air-quality?"+q+"&current=us_aqi,pm2_5").then(function(r){return r.json()}).then(function(j){if(j&&j.current)e.a=j.current}).catch(function(){});
+ Promise.all([p1,p2]).then(function(){e.busy=false;if(!e.w&&!e.a)e.t=Date.now()-78e4})}
+function rel(ms,now){var d=ms-now,a=Math.floor(Math.abs(d)/6e4),h=Math.floor(a/60),t=(h?h+"h ":"")+(a%60)+"m";return d>0?"in "+t:t+" ago"}
+function panel(now,p,c){var e=WX[c[2]+","+c[3]]||{},w=e.w,a=e.a,st=sunTimes(c[2],c[3],Math.floor(p.utc/864e5)*864e5),o={},col="#9bb8ff";
+ if(w){var x=wc(w.weather_code,w.is_day);o.xwv=x[1]+" "+Math.round(w.temperature_2m)+"\u00b0C";o.xwc=x[0];o.xfv=Math.round(w.apparent_temperature)+"\u00b0C";o.xfc="Humidity "+Math.round(w.relative_humidity_2m)+"%";o.xdv=Math.round(w.wind_speed_10m)+" km/h";o.xdc="From "+["N","NE","E","SE","S","SW","W","NW"][Math.round(w.wind_direction_10m/45)%8]}
+ else{var ld=e.busy||!e.t;o.xwv=ld?"\u23f3":"\u2014";o.xwc=ld?"Loading\u2026":"Offline?";o.xfv="\u2014";o.xfc="";o.xdv="\u2014";o.xdc=""}
+ if(a&&a.us_aqi!=null){var ai=aqiInfo(a.us_aqi);o.xav=String(Math.round(a.us_aqi));o.xac=ai[0];col=ai[1]}else{o.xav="\u2014";o.xac=""}
+ if(st==="polar"||st==="midnight"){o.xrv="\u2014";o.xrc=st==="polar"?"Polar night":"Midnight sun";o.xsv="\u2014";o.xsc=""}else{o.xrv=hm(st[0],c[1]);o.xrc=rel(st[0],now);o.xsv=hm(st[1],c[1]);o.xsc=rel(st[1],now)}
+ var key=JSON.stringify(o)+col;if(key===wxKey)return;wxKey=key;for(var k in o)$(k).textContent=o[k];$("ba").style.setProperty("--c",col)}
 var cv=$("c"),g=cv.getContext("2d"),BW=540,BH=1100;
 function fit(){var w=innerWidth||screen.width||360,h=innerHeight||screen.height||800,bh=Math.round(BW*h/w);if(cv.width!==BW||cv.height!==bh){cv.width=BW;cv.height=bh;lastR=0}BH=cv.height}
 var T={},loaded=0,lastR=0;
@@ -54,7 +77,7 @@ function frame(){fit();var now=Date.now(),tt=(now-t0)/1000;
  var dl=((tLon-cLon+540)%360)-180,mv=Math.abs(dl)+Math.abs(tLat-cLat)>.05;cLon+=dl*.08;cLat+=(tLat-cLat)*.08;
  var d=new Date(now),doy=(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate())-Date.UTC(d.getUTCFullYear(),0,0))/864e5,dec=-23.44*Math.cos(2*Math.PI/365*(doy+10))*Math.PI/180,hr=d.getUTCHours()+d.getUTCMinutes()/60+d.getUTCSeconds()/3600,lam=-(hr-12)*15*Math.PI/180;
  sunL=[Math.cos(dec)*Math.cos(lam),Math.sin(dec),-Math.cos(dec)*Math.sin(lam)];
- var R=BW*.33,D=Math.round(2*R),cx=BW/2,cy=BH*.47;
+ var R=BW*.33,D=Math.round(2*R),cx=BW/2,cy=BH*.45;
  var bg=g.createLinearGradient(0,0,0,BH);bg.addColorStop(0,"#03061a");bg.addColorStop(1,"#0a1030");g.globalAlpha=1;g.globalCompositeOperation="source-over";g.fillStyle=bg;g.fillRect(0,0,BW,BH);
  g.fillStyle="#9db4ff";MW.forEach(function(m){g.globalAlpha=m[2];g.fillRect(m[0]*BW,m[1]*BH,1.2,1.2)});
  g.fillStyle="#fff";ST.forEach(function(s){g.globalAlpha=.3+.7*Math.abs(Math.sin(tt*.7+s[3]));g.fillRect(s[0]*BW,s[1]*BH,s[2],s[2])});g.globalAlpha=1;
@@ -66,7 +89,8 @@ function frame(){fit();var now=Date.now(),tt=(now-t0)/1000;
   var a=cLat*Math.PI/180,b=(-90-cLon)*Math.PI/180,v=ll(C[sel][2],C[sel][3]),x1=v[0]*Math.cos(b)+v[2]*Math.sin(b),z1=-v[0]*Math.sin(b)+v[2]*Math.cos(b),y2=v[1]*Math.cos(a)-z1*Math.sin(a),z2=v[1]*Math.sin(a)+z1*Math.cos(a);
   if(z2>.05){var px=cx+x1*R,py=cy-y2*R,k=(tt%2)/2;g.fillStyle="#ffd27a";g.beginPath();g.arc(px,py,3.5,0,6.3);g.fill();g.strokeStyle="rgba(255,210,122,"+(1-k)+")";g.lineWidth=1.5;g.beginPath();g.arc(px,py,4+k*16,0,6.3);g.stroke()}}
  var p=parts(C[sel][1],now),txt=C[sel][0]+"|"+fmt(p)+"|"+p.wd+" "+(p.h>=6&&p.h<18?"day":"night");
- if(txt!==ptxt){ptxt=txt;$("n").textContent=C[sel][0];$("t").textContent=fmt(p);$("s").textContent=p.wd+" \u00b7 "+(p.h>=6&&p.h<18?"\u2600\ufe0f day":"\ud83c\udf19 night")}}
+ if(txt!==ptxt){ptxt=txt;$("n").textContent=C[sel][0];$("t").textContent=fmt(p);$("s").textContent=p.wd+" \u00b7 "+(p.h>=6&&p.h<18?"\u2600\ufe0f day":"\ud83c\udf19 night")}
+ loadWx(C[sel]);loadWx(C[(sel+1)%C.length]);panel(now,p,C[sel])}
 setInterval(function(){try{frame()}catch(e){}},66);frame();
 })();
 </script></body></html>
