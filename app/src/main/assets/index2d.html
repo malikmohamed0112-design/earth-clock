@@ -6,8 +6,8 @@
 .b{--c:#6fe0ff;padding:6px 8px;border-radius:13px;background:rgba(6,10,30,.6);border:1px solid rgba(255,255,255,.16);box-shadow:0 0 14px -3px var(--c),inset 0 0 14px -8px var(--c)}
 .l{font-size:8.5px;letter-spacing:1px;text-transform:uppercase;opacity:.7}
 .v{font-size:16px;font-weight:600;line-height:1.2;color:#fff;text-shadow:0 0 5px var(--c),0 0 14px var(--c),0 0 28px var(--c)}
-.u{font-size:10px;min-height:12px;color:var(--c);text-shadow:0 0 8px var(--c)}.ne{position:fixed;right:5vw;bottom:4vh;font-size:14px;font-weight:600;letter-spacing:3px;color:#fff;text-shadow:0 0 5px #7fe3ff,0 0 14px #7fe3ff,0 0 30px #b79bff}</style></head>
-<body><canvas id="c"></canvas><div class="hero"><div class="n" id="n"></div><div class="t" id="t"></div><div class="s" id="s"></div></div>
+.u{font-size:10px;min-height:12px;color:var(--c);text-shadow:0 0 8px var(--c)}.ne{position:fixed;right:5vw;bottom:4vh;font-size:14px;font-weight:600;letter-spacing:3px;color:#fff;text-shadow:0 0 5px #7fe3ff,0 0 14px #7fe3ff,0 0 30px #b79bff}.d{font-size:13px;margin-top:5px;color:#ffd27a;text-shadow:0 0 6px #ffb347,0 0 16px #ff9f43}</style></head>
+<body><canvas id="c"></canvas><div class="hero"><div class="n" id="n"></div><div class="t" id="t"></div><div class="s" id="s"></div><div class="d" id="d"></div></div>
 <div class="g" id="g"><div class="b" style="--c:#6fe0ff"><div class="l">Weather</div><div class="v" id="xwv"></div><div class="u" id="xwc"></div></div><div class="b" id="ba" style="--c:#9bb8ff"><div class="l">Air quality</div><div class="v" id="xav"></div><div class="u" id="xac"></div></div><div class="b" style="--c:#b79bff"><div class="l">Feels like</div><div class="v" id="xfv"></div><div class="u" id="xfc"></div></div><div class="b" style="--c:#7dffc4"><div class="l">Wind</div><div class="v" id="xdv"></div><div class="u" id="xdc"></div></div><div class="b" style="--c:#ffc46b"><div class="l">🌅 Sunrise</div><div class="v" id="xrv"></div><div class="u" id="xrc"></div></div><div class="b" style="--c:#ff7f6b"><div class="l">🌇 Sunset</div><div class="v" id="xsv"></div><div class="u" id="xsc"></div></div></div>
 <div class="ne">New Eyes ©</div>
 <script>var LUT13=new Float32Array(256);for(var q=0;q<256;q++)LUT13[q]=Math.pow(q/255,1.3);
@@ -80,6 +80,8 @@ function panel(now,p,c){var e=WX[c[2]+","+c[3]]||{},w=e.w,a=e.a,st=sunTimes(c[2]
  if(a&&a.us_aqi!=null){var ai=aqiInfo(a.us_aqi);o.xav=String(Math.round(a.us_aqi));o.xac=ai[0];col=ai[1]}else{o.xav="\u2014";o.xac=""}
  if(st==="polar"||st==="midnight"){o.xrv="\u2014";o.xrc=st==="polar"?"Polar night":"Midnight sun";o.xsv="\u2014";o.xsc=""}else{o.xrv=hm(st[0],c[1]);o.xrc=rel(st[0],now);o.xsv=hm(st[1],c[1]);o.xsc=rel(st[1],now)}
  var key=JSON.stringify(o)+col;if(key===wxKey)return;wxKey=key;for(var k in o)$(k).textContent=o[k];$("ba").style.setProperty("--c",col)}
+var pd="",MYTZ=(function(){try{return Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC"}catch(e){return"UTC"}})();
+function diffText(c,now){var m=Math.round((parts(c[1],now).utc-parts(MYTZ,now).utc)/6e4);if(m===0)return c[0]+" is on your time";var ab=Math.abs(m),hh=Math.floor(ab/60),mm=ab%60,t=(hh?hh+"h":"")+(mm?(hh?" ":"")+mm+"m":"");return c[0]+" is "+t+(m>0?" ahead of you":" behind you")}
 var cv=$("c"),g=cv.getContext("2d"),BW=540,BH=1100;
 function fit(){var w=innerWidth||screen.width||360,h=innerHeight||screen.height||800,bh=Math.round(BW*h/w);if(cv.width!==BW||cv.height!==bh){cv.width=BW;cv.height=bh;lastR=0}BH=cv.height}
 var T={},loaded=0,lastR=0;
@@ -106,7 +108,7 @@ function frame(){fit();var now=Date.now(),tt=(now-t0)/1000;
   if(z2>.05){var px=cx+x1*R,py=cy-y2*R,k=(tt%2)/2;g.fillStyle="#ffd27a";g.beginPath();g.arc(px,py,3.5,0,6.3);g.fill();g.strokeStyle="rgba(255,210,122,"+(1-k)+")";g.lineWidth=1.5;g.beginPath();g.arc(px,py,4+k*16,0,6.3);g.stroke()}}
  var p=parts(C[sel][1],now),txt=C[sel][0]+"|"+fmt(p)+"|"+p.wd+" "+(p.h>=6&&p.h<18?"day":"night");
  if(txt!==ptxt){ptxt=txt;$("n").textContent=C[sel][0];$("t").textContent=fmt(p);$("s").textContent=p.wd+" \u00b7 "+(p.h>=6&&p.h<18?"\u2600\ufe0f day":"\ud83c\udf19 night")}
- loadWx(C[sel]);loadWx(C[(sel+1)%C.length]);panel(now,p,C[sel])}
+ loadWx(C[sel]);loadWx(C[(sel+1)%C.length]);panel(now,p,C[sel]);var dt2=diffText(C[sel],now);if(dt2!==pd){pd=dt2;$("d").textContent=dt2}}
 setInterval(function(){try{frame()}catch(e){}},66);frame();
 })();
 </script></body></html>
